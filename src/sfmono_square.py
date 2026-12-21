@@ -22,6 +22,7 @@ MAIL = "me@delphinus.dev"
 YEAR = "2018-2023"
 GO_MONO = "Go-Mono.ttf"
 MIGU1M = "ShipporiMincho-Regular.ttf"
+OFL_URL = "https://openfontlicense.org"
 OVER_WRITTENS = [
     0x25B8,  # BLACK RIGHT-POINTING SMALL TRIANGLE
 ]
@@ -80,11 +81,19 @@ STYLE_PROPERTY = {
 }
 
 
-def generate(hankaku, zenkaku, version):
+def generate(
+    hankaku, zenkaku, version, family=FAMILYNAME, zenkaku_orig=MIGU1M, license=None
+):
+    """
+    family: the family name of the new font.
+    zenkaku_orig: the unmodified zenkaku font, read for its copyright.
+    license: if given, a line added to the copyright and the name table's
+             License entry.
+    """
     print("DEBUG: Entering generate function")
     print(f"DEBUG: hankaku = {hankaku}, zenkaku = {zenkaku}, version = {version}")
 
-    opts = read_opts(hankaku, zenkaku, version)
+    opts = read_opts(hankaku, zenkaku, version, family, zenkaku_orig, license)
     print(f"DEBUG: Options = {opts}")
 
     font = new_font(opts)
@@ -117,7 +126,9 @@ def generate(hankaku, zenkaku, version):
     return 0
 
 
-def read_opts(hankaku, zenkaku, version):
+def read_opts(
+    hankaku, zenkaku, version, family=FAMILYNAME, zenkaku_orig=MIGU1M, license=None
+):
     print("DEBUG: Reading options")
     (name, _) = splitext(hankaku)
     filename_style = name.split("-")[-1]
@@ -126,18 +137,20 @@ def read_opts(hankaku, zenkaku, version):
         filename_style = "-".join(name.split("-")[2:])
 
     style = filename_style.replace(ITALIC, " " + ITALIC)
-    compact_family = FAMILYNAME.replace(" ", "")
+    compact_family = family.replace(" ", "")
     fontname = f"{compact_family}-{filename_style}"
     return {
         "hankaku": hankaku,
         "zenkaku": zenkaku,
+        "zenkaku_orig": zenkaku_orig,
+        "license": license,
         "version": version,
         "filename_style": filename_style,
         "fontname": fontname,
         "familyname": compact_family,
         "fullname": f"{compact_family} {style}",
-        "sfnt_fullname": f"{FAMILYNAME} {style}",
-        "sfnt_family": FAMILYNAME,
+        "sfnt_fullname": f"{family} {style}",
+        "sfnt_family": family,
         "sfnt_subfamily": style,
         "out_file": f"{fontname}.otf",
     }
@@ -148,8 +161,8 @@ def new_font(opts):
     go_mono = fontforge.open(GO_MONO)  # SF Mono ではなく Go Mono を開く
     print(f"DEBUG: SF Mono font opened successfully")
 
-    print(f"DEBUG: Opening Migu 1M font: {MIGU1M}")
-    migu1m = fontforge.open(MIGU1M)
+    print(f"DEBUG: Opening Migu 1M font: {opts['zenkaku_orig']}")
+    migu1m = fontforge.open(opts["zenkaku_orig"])
     print(f"DEBUG: Migu 1M font opened successfully")
 
     sfmono_info = {key: value for (_, key, value) in go_mono.sfnt_names}
@@ -166,6 +179,8 @@ def new_font(opts):
 {sfmono_info['UniqueID']}
 {migu1m_info['Copyright']}
 {migu1m_info['UniqueID']}"""
+    if opts["license"]:
+        font.copyright += f"\n{opts['license']}"
     font.encoding = ENCODING
     font.version = opts["version"]
     font.fontname = opts["fontname"]
@@ -178,6 +193,9 @@ def new_font(opts):
     font.appendSFNTName("English (US)", "Preferred Styles", opts["sfnt_subfamily"])
     font.appendSFNTName("English (US)", "WWS Family", opts["sfnt_family"])
     font.appendSFNTName("English (US)", "WWS Subfamily", opts["sfnt_subfamily"])
+    if opts["license"]:
+        font.appendSFNTName("English (US)", "License", opts["license"])
+        font.appendSFNTName("English (US)", "License URL", OFL_URL)
     font.appendSFNTName(
         "English (US)",
         "UniqueID",
