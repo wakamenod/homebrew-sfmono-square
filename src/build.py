@@ -6,13 +6,16 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 import font_patcher
 import shippori_mincho
 import biz_ud_mincho
+import biz_ud_gothic
 import gofont_mono
+import openmono
 import sfmono_square
 import fonttools
 
 # Which font to build: "shippori" (Go Mono Square, the default), "ud" (Go Mono
-# Square UD, with BIZ UD Mincho) or "all".  build() takes it as an argument;
-# without one, it reads this environment variable.
+# Square UD, with BIZ UD Mincho), "openmono" (OpenMono Square, with BIZ UD
+# Gothic) or "all".  build() takes it as an argument; without one, it reads
+# this environment variable.
 VARIANT_ENV = "GOMONO_SQUARE_VARIANT"
 DEFAULT_VARIANT = "shippori"
 
@@ -29,9 +32,39 @@ GOFONT_MONO_1X2 = [
     ["GoMono-1x2-Italic.ttf", "Italic", "RegularItalic"],
     ["GoMono-1x2-Bold-Italic.ttf", "Bold-Italic", "BoldItalic"],
 ]
+# Hankaku (ASCII) fonts.  "source" files are made into "1x2" files by
+# "module", for Regular, Bold, Italic and Bold-Italic; "orig" is read for its
+# copyright.
+HANKAKU = {
+    "gomono": {
+        "name": "Go Mono",
+        "module": gofont_mono,
+        "source": GOFONT_MONO,
+        "1x2": GOFONT_MONO_1X2,
+        "orig": "Go-Mono.ttf",
+    },
+    "openmono": {
+        "name": "OpenMono",
+        "module": openmono,
+        "source": [
+            ["OpenMono-Regular.ttf"],
+            ["OpenMono-Bold.ttf"],
+            ["OpenMono-Italic.ttf"],
+            ["OpenMono-BoldItalic.ttf"],
+        ],
+        "1x2": [
+            ["OpenMono-1x2-Mono.ttf", "Mono", "Regular"],
+            ["OpenMono-1x2-Bold.ttf", "Bold", "Bold"],
+            ["OpenMono-1x2-Italic.ttf", "Italic", "RegularItalic"],
+            ["OpenMono-1x2-Bold-Italic.ttf", "Bold-Italic", "BoldItalic"],
+        ],
+        "orig": "OpenMono-Regular.ttf",
+    },
+}
 VARIANTS = {
     "shippori": {
         "name": "Shippori Mincho",
+        "hankaku": "gomono",
         "module": shippori_mincho,
         "family": "Go Mono Square",
         "source": [["ShipporiMincho-Regular.ttf"], ["ShipporiMincho-Bold.ttf"]],
@@ -49,6 +82,7 @@ VARIANTS = {
     },
     "ud": {
         "name": "BIZ UD Mincho",
+        "hankaku": "gomono",
         "module": biz_ud_mincho,
         "family": "Go Mono Square UD",
         # This font is a modified version of BIZ UD Mincho, so the OFL applies.
@@ -64,6 +98,27 @@ VARIANTS = {
             "modified-BIZUDMincho-Bold.ttf",
             "modified-BIZUDMincho-Oblique.ttf",
             "modified-BIZUDMincho-BoldOblique.ttf",
+        ],
+    },
+    "openmono": {
+        "name": "BIZ UD Gothic",
+        "hankaku": "openmono",
+        "module": biz_ud_gothic,
+        "family": "OpenMono Square",
+        # This font is a modified version of OpenMono and of BIZ UD Gothic,
+        # both under the OFL.
+        "license": "Licensed under the SIL Open Font License, Version 1.1, "
+        "as a modified version of OpenMono and of BIZ UD Gothic.",
+        "source": [["BIZUDGothic-Regular.ttf"], ["BIZUDGothic-Bold.ttf"]],
+        "modified": [
+            ["modified-BIZUDGothic-Regular.ttf"],
+            ["modified-BIZUDGothic-Bold.ttf"],
+        ],
+        "zenkaku": [
+            "modified-BIZUDGothic-Regular.ttf",
+            "modified-BIZUDGothic-Bold.ttf",
+            "modified-BIZUDGothic-Oblique.ttf",
+            "modified-BIZUDGothic-BoldOblique.ttf",
         ],
     },
 }
@@ -91,9 +146,11 @@ def build(version, variant=None):
         print(f"---- making oblique version of {v['name']} ----")
         if concurrent_execute(v["module"].oblique, v["modified"]):
             return 1
-    print("---- modifying Go Mono ----")
-    if concurrent_execute(gofont_mono.modify, GOFONT_MONO):
-        return 1
+    for key in dict.fromkeys(VARIANTS[name]["hankaku"] for name in names):
+        h = HANKAKU[key]
+        print(f"---- modifying {h['name']} ----")
+        if concurrent_execute(h["module"].modify, h["source"]):
+            return 1
     for name in names:
         if build_family(VARIANTS[name], version):
             return 1
@@ -103,14 +160,23 @@ def build(version, variant=None):
 def build_family(v, version):
     family = v["family"]
     zenkaku_orig = v["source"][0][0]
+    h = HANKAKU[v["hankaku"]]
     out_files = [
         [f"{family.replace(' ', '')}-{style}.otf", fs_style]
-        for (_, style, fs_style) in GOFONT_MONO_1X2
+        for (_, style, fs_style) in h["1x2"]
     ]
     print(f"---- generate {family} ----")
     args = [
-        [hankaku[0], zenkaku, version, family, zenkaku_orig, v.get("license")]
-        for (hankaku, zenkaku) in zip(GOFONT_MONO_1X2, v["zenkaku"])
+        [
+            hankaku[0],
+            zenkaku,
+            version,
+            family,
+            zenkaku_orig,
+            v.get("license"),
+            h["orig"],
+        ]
+        for (hankaku, zenkaku) in zip(h["1x2"], v["zenkaku"])
     ]
     if concurrent_execute(sfmono_square.generate, args):
         return 1

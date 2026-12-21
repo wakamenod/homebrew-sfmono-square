@@ -1,4 +1,6 @@
 # -*- coding:utf-8 -*-
+# Makes the zenkaku glyphs of Go Mono Square UD from BIZ UD Mincho.
+# biz_ud_gothic.py uses it for BIZ UD Gothic too, with its own scale.
 from os import getenv
 from os.path import splitext
 
@@ -60,11 +62,12 @@ except ValueError:
     SCALE = 0.88
 
 
-def modify(in_file):
+def modify(in_file, scale=None):
+    """scale: the size of the glyphs, as a fraction; SCALE if not given."""
     font = fontforge.open(in_file)
     _remove_excluded(font)
     src_center = _set_new_em(font)
-    _set_proportion(font, src_center)
+    _set_proportion(font, src_center, SCALE if scale is None else scale)
     _zenkaku_space(font)
     out_file = f"modified-{in_file}"
     print(f"Generate {out_file}")
@@ -73,12 +76,15 @@ def modify(in_file):
 
 
 def oblique(in_file):
-    """in_file: modified-BIZUDMincho-{Regular,Bold}.ttf"""
+    """
+    in_file: modified-BIZUDMincho-{Regular,Bold}.ttf, or the same of another
+    font.  The out file has the oblique style in place of the last part.
+    """
     font = fontforge.open(in_file)
     _make_oblique(font)
     name, ext = splitext(in_file)
-    style = OBLIQUE_STYLE[name.split("-")[-1]]
-    out_file = f"modified-BIZUDMincho-{style}{ext}"
+    *base, style = name.split("-")
+    out_file = f"{'-'.join(base)}-{OBLIQUE_STYLE[style]}{ext}"
     print(f"Generate {out_file}")
     font.generate(out_file, flags=("opentype",))
     return 0
@@ -114,18 +120,18 @@ def _set_new_em(font):
     return src_center
 
 
-def _set_proportion(font, src_center):
+def _set_proportion(font, src_center, scale_ratio):
     """
-    Scales every glyph by SCALE and puts it in a 1-cell (HANKAKU) or 2-cell
+    Scales every glyph by scale_ratio and puts it in a 1-cell (HANKAKU) or 2-cell
     (EM) box, chosen by its width in the source font: half-width glyphs (such
     as half-width kana) take 1 cell, the rest 2 cells.  The scaled glyph is
     centred horizontally in its box, and the scaled em box vertically on the
     line.
     """
-    scale = psMat.scale(SCALE)
+    scale = psMat.scale(scale_ratio)
     # psMat.scale shrinks towards the baseline; move the scaled em box back so
     # its centre sits on the centre of the line (ASCENT / DESCENT).
-    y_to_center = (ASCENT - DESCENT) / 2 - SCALE * src_center
+    y_to_center = (ASCENT - DESCENT) / 2 - scale_ratio * src_center
     font.selection.all()
     processed_glyphs = set()
 
@@ -136,7 +142,7 @@ def _set_proportion(font, src_center):
 
         src_width = glyph.width
         width = HANKAKU if src_width <= HANKAKU else EM
-        x_to_center = (width - src_width * SCALE) / 2
+        x_to_center = (width - src_width * scale_ratio) / 2
         glyph.transform(psMat.compose(scale, psMat.translate(x_to_center, y_to_center)))
         glyph.width = width
 

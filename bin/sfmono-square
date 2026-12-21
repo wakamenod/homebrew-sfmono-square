@@ -1,5 +1,5 @@
 #!/bin/bash
-# usage: bin/sfmono-square VERSION [shippori|ud|all]
+# usage: bin/sfmono-square VERSION [shippori|ud|openmono|all]
 # Run it in a directory that holds the source fonts and src/glyphs.
 TOP_DIR="$(
   cd "$(dirname "$0")/.." || exit

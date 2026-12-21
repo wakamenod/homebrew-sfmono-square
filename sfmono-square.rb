@@ -40,6 +40,28 @@ class SfmonoSquare < Formula
     sha256 "ef0ed524b3bd012f37015e986809eed6f67905456ebfc1ebd7fcc2765282ee01"
   end
 
+  resource "biz_ud_gothic_regular" do
+    url "https://github.com/google/fonts/raw/main/ofl/bizudgothic/BIZUDGothic-Regular.ttf"
+    sha256 "709fcd41e3209fb765da750472f55ccdf925653e9fa7e1eb007cb65c8f749c75"
+  end
+
+  resource "biz_ud_gothic_bold" do
+    url "https://github.com/google/fonts/raw/main/ofl/bizudgothic/BIZUDGothic-Bold.ttf"
+    sha256 "98a528b6b638463041968783cc0f63adaf4cdc26f5398afed68bab712d1113f3"
+  end
+
+  resource "biz_ud_gothic_license" do
+    url "https://github.com/google/fonts/raw/main/ofl/bizudgothic/OFL.txt"
+    sha256 "e753d7155d53c747d037a445e584c8ecfca6dd79846db610417e282a736b28bc"
+  end
+
+  # OpenMono, by Anomaly (https://openmono.com).  The zip holds the TTF files
+  # and OFL.txt.
+  resource "openmono" do
+    url "https://github.com/anomalyco/openmono/releases/download/v1.002/OpenMono-1.002.zip"
+    sha256 "2b07d38113893d8cac6398ab05d27f360ab505d0a413eb1834df0da3ded1613b"
+  end
+
   resource "go_fonts" do
     url "https://go.googlesource.com/image/+archive/refs/heads/master/font/gofont/ttfs.tar.gz"
     sha256 "a2a69ac17d46b1b4ae8c28b2077e2b626dd02d03f9f6466d38c456f65cf676b7"
@@ -50,7 +72,7 @@ class SfmonoSquare < Formula
     _compile
 
     (share / "fonts").install Dir["build/*.otf"]
-    (share / "fonts/licenses").install "BIZUDMincho-OFL.txt"
+    (share / "fonts/licenses").install "BIZUDMincho-OFL.txt", "BIZUDGothic-OFL.txt", "OpenMono-OFL.txt"
     (share / "fonts/src").install Dir["*.otf"]
     (share / "fonts/src").install Dir["*.ttf"]
 
@@ -66,6 +88,13 @@ class SfmonoSquare < Formula
     resource("biz_ud_mincho_regular").stage { buildpath.install Dir["*.ttf"] }
     resource("biz_ud_mincho_bold").stage { buildpath.install Dir["*.ttf"] }
     resource("biz_ud_mincho_license").stage { buildpath.install "OFL.txt" => "BIZUDMincho-OFL.txt" }
+    resource("biz_ud_gothic_regular").stage { buildpath.install Dir["*.ttf"] }
+    resource("biz_ud_gothic_bold").stage { buildpath.install Dir["*.ttf"] }
+    resource("biz_ud_gothic_license").stage { buildpath.install "OFL.txt" => "BIZUDGothic-OFL.txt" }
+    resource("openmono").stage do
+      buildpath.install Dir["**/ttf/OpenMono-{Regular,Bold,Italic,BoldItalic}.ttf"]
+      buildpath.install Dir["**/OFL.txt"].first => "OpenMono-OFL.txt"
+    end
 
     resource("go_fonts").stage do
       system "tar", "-xvf", "ttfs.tar.gz"
@@ -80,10 +109,13 @@ class SfmonoSquare < Formula
     # ENV["MIGU1M_SCALE"] = "82"
 
     # Which fonts to build: "shippori" (Go Mono Square, with Shippori Mincho),
-    # "ud" (Go Mono Square UD, with BIZ UD Mincho) or "all" (both).
+    # "ud" (Go Mono Square UD, with BIZ UD Mincho), "openmono" (OpenMono
+    # Square, with BIZ UD Gothic) or "all" (all three).
     ENV["GOMONO_SQUARE_VARIANT"] = "all"
     # Uncomment and change this value to resize glyphs from BIZ UD Mincho.
     # ENV["BIZ_UD_SCALE"] = "88"
+    # Uncomment and change this value to resize glyphs from BIZ UD Gothic.
+    # ENV["BIZ_UD_GOTHIC_SCALE"] = "92"
 
     python = Formula["python@3.15"].opt_bin / "python3.15"
     fontforge_lib = Dir[Formula["fontforge"].opt_lib / "python3*/site-packages"].first

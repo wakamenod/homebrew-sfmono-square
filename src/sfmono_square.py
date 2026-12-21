@@ -82,18 +82,27 @@ STYLE_PROPERTY = {
 
 
 def generate(
-    hankaku, zenkaku, version, family=FAMILYNAME, zenkaku_orig=MIGU1M, license=None
+    hankaku,
+    zenkaku,
+    version,
+    family=FAMILYNAME,
+    zenkaku_orig=MIGU1M,
+    license=None,
+    hankaku_orig=GO_MONO,
 ):
     """
     family: the family name of the new font.
     zenkaku_orig: the unmodified zenkaku font, read for its copyright.
     license: if given, a line added to the copyright and the name table's
              License entry.
+    hankaku_orig: the unmodified hankaku font, read for its copyright.
     """
     print("DEBUG: Entering generate function")
     print(f"DEBUG: hankaku = {hankaku}, zenkaku = {zenkaku}, version = {version}")
 
-    opts = read_opts(hankaku, zenkaku, version, family, zenkaku_orig, license)
+    opts = read_opts(
+        hankaku, zenkaku, version, family, zenkaku_orig, license, hankaku_orig
+    )
     print(f"DEBUG: Options = {opts}")
 
     font = new_font(opts)
@@ -127,7 +136,13 @@ def generate(
 
 
 def read_opts(
-    hankaku, zenkaku, version, family=FAMILYNAME, zenkaku_orig=MIGU1M, license=None
+    hankaku,
+    zenkaku,
+    version,
+    family=FAMILYNAME,
+    zenkaku_orig=MIGU1M,
+    license=None,
+    hankaku_orig=GO_MONO,
 ):
     print("DEBUG: Reading options")
     (name, _) = splitext(hankaku)
@@ -143,6 +158,7 @@ def read_opts(
         "hankaku": hankaku,
         "zenkaku": zenkaku,
         "zenkaku_orig": zenkaku_orig,
+        "hankaku_orig": hankaku_orig,
         "license": license,
         "version": version,
         "filename_style": filename_style,
@@ -157,8 +173,8 @@ def read_opts(
 
 
 def new_font(opts):
-    print(f"DEBUG: Opening Go Mono font: {GO_MONO}")
-    go_mono = fontforge.open(GO_MONO)  # SF Mono ではなく Go Mono を開く
+    print(f"DEBUG: Opening hankaku font: {opts['hankaku_orig']}")
+    go_mono = fontforge.open(opts["hankaku_orig"])  # SF Mono ではなく Go Mono を開く
     print(f"DEBUG: SF Mono font opened successfully")
 
     print(f"DEBUG: Opening Migu 1M font: {opts['zenkaku_orig']}")
@@ -308,5 +324,8 @@ def _hankaku_glyphs(font):
     for i in HANKAKU_GLYPHS:
         font.selection.select(("more", "unicode"), i)
     for glyph in font.selection.byGlyphs:
+        # A glyph from the hankaku font is already 1 cell wide.
+        if glyph.width != WIDTH:
+            continue
         glyph.transform(mat)
         glyph.width = round(WIDTH / 2)
