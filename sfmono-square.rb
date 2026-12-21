@@ -12,7 +12,7 @@ class SfmonoSquare < Formula
 
   depends_on "fontforge" => :build
   depends_on "fonttools" => :build
-  depends_on "python@3.12" => :build
+  depends_on "python@3.15" => :build
   depends_on "pod2man" => :build
 
   resource "shippori_mincho_regular" do
@@ -25,6 +25,21 @@ class SfmonoSquare < Formula
     sha256 "63bc4eddc74793f671c3ab827c5175e773ffbe569d0bf50ee65375ea9e3bc286"
   end
 
+  resource "biz_ud_mincho_regular" do
+    url "https://github.com/google/fonts/raw/main/ofl/bizudmincho/BIZUDMincho-Regular.ttf"
+    sha256 "468ee6d9b149ca144809e03841bf18740ecf014e055a00da6ecaf1aaf4165af2"
+  end
+
+  resource "biz_ud_mincho_bold" do
+    url "https://github.com/google/fonts/raw/main/ofl/bizudmincho/BIZUDMincho-Bold.ttf"
+    sha256 "1f077f8f84c1e09d5c4acdd6828048180c2f733ae5ae13271f48cf01bee4ae83"
+  end
+
+  resource "biz_ud_mincho_license" do
+    url "https://github.com/google/fonts/raw/main/ofl/bizudmincho/OFL.txt"
+    sha256 "ef0ed524b3bd012f37015e986809eed6f67905456ebfc1ebd7fcc2765282ee01"
+  end
+
   resource "go_fonts" do
     url "https://go.googlesource.com/image/+archive/refs/heads/master/font/gofont/ttfs.tar.gz"
     sha256 "a2a69ac17d46b1b4ae8c28b2077e2b626dd02d03f9f6466d38c456f65cf676b7"
@@ -35,6 +50,7 @@ class SfmonoSquare < Formula
     _compile
 
     (share / "fonts").install Dir["build/*.otf"]
+    (share / "fonts/licenses").install "BIZUDMincho-OFL.txt"
     (share / "fonts/src").install Dir["*.otf"]
     (share / "fonts/src").install Dir["*.ttf"]
 
@@ -47,6 +63,9 @@ class SfmonoSquare < Formula
   def _stage
     resource("shippori_mincho_regular").stage { buildpath.install Dir["*.ttf"] }
     resource("shippori_mincho_bold").stage { buildpath.install Dir["*.ttf"] }
+    resource("biz_ud_mincho_regular").stage { buildpath.install Dir["*.ttf"] }
+    resource("biz_ud_mincho_bold").stage { buildpath.install Dir["*.ttf"] }
+    resource("biz_ud_mincho_license").stage { buildpath.install "OFL.txt" => "BIZUDMincho-OFL.txt" }
 
     resource("go_fonts").stage do
       system "tar", "-xvf", "ttfs.tar.gz"
@@ -60,11 +79,17 @@ class SfmonoSquare < Formula
     # See https://github.com/delphinus/homebrew-sfmono-square/issues/9
     # ENV["MIGU1M_SCALE"] = "82"
 
-    fontforge_lib = Formula["fontforge"].libexec / "lib/python3.12/site-packages"
-    fonttools_lib = Formula["fonttools"].libexec / "lib/python3.12/site-packages"
-    python312 = Formula["python@3.12"].bin / "python3.12"
+    # Which fonts to build: "shippori" (Go Mono Square, with Shippori Mincho),
+    # "ud" (Go Mono Square UD, with BIZ UD Mincho) or "all" (both).
+    ENV["GOMONO_SQUARE_VARIANT"] = "all"
+    # Uncomment and change this value to resize glyphs from BIZ UD Mincho.
+    # ENV["BIZ_UD_SCALE"] = "88"
 
-    system python312, "-c", <<~PYTHON
+    python = Formula["python@3.15"].opt_bin / "python3.15"
+    fontforge_lib = Dir[Formula["fontforge"].opt_lib / "python3*/site-packages"].first
+    fonttools_lib = Dir[Formula["fonttools"].opt_libexec / "lib/python3*/site-packages"].first
+
+    system python, "-c", <<~PYTHON
       import sys
       sys.path.append('#{buildpath / 'src'}')
       sys.path.append('#{fontforge_lib}')

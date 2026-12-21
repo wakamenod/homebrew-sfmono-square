@@ -1,7 +1,12 @@
 #!/bin/bash
+# usage: bin/sfmono-square VERSION [shippori|ud|all]
+# Run it in a directory that holds the source fonts and src/glyphs.
 TOP_DIR="$(
   cd "$(dirname "$0")/.." || exit
   pwd -P
 )"
 VERSION="$1"
-PYTHONPATH=$TOP_DIR:$TOP_DIR/src:$PYTHONPATH "$(brew --prefix python)"/bin/python3 -c "import sys; import build; sys.exit(build.build('$VERSION'))"
+VARIANT="${2:-${GOMONO_SQUARE_VARIANT:-shippori}}"
+# fontforge links its module into Homebrew's python; fonttools keeps its own.
+FONTTOOLS_LIB=$(echo "$(brew --prefix fonttools)"/libexec/lib/python3*/site-packages)
+PYTHONPATH=$TOP_DIR:$TOP_DIR/src:$FONTTOOLS_LIB:$PYTHONPATH "$(brew --prefix python)"/bin/python3 -c "import sys; import build; sys.exit(build.build('$VERSION', '$VARIANT'))"
