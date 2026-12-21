@@ -27,6 +27,28 @@ EXCLUDED_RANGES = [
     (0x2A00, 0x2AFF),  # Supplemental Mathematical Operators
     (0x2B00, 0x2BFF),  # Miscellaneous Symbols and Arrows
 ]
+# Single glyphs not taken from BIZ UD Mincho: it draws them full-width, but
+# their East Asian Width is Neutral, so every terminal gives them one cell.
+EXCLUDED_CODEPOINTS = [
+    0x2051,  # ⁑ TWO ASTERISKS ALIGNED VERTICALLY
+    0x213B,  # ℻ FACSIMILE SIGN
+    0x217A,  # ⅺ SMALL ROMAN NUMERAL ELEVEN
+    0x217B,  # ⅻ SMALL ROMAN NUMERAL TWELVE
+    0x217F,  # ⅿ SMALL ROMAN NUMERAL ONE THOUSAND
+    0x2423,  # ␣ OPEN BOX
+    0x24EA,  # ⓪ CIRCLED DIGIT ZERO
+    0x2600,  # ☀ BLACK SUN WITH RAYS
+    0x2601,  # ☁ CLOUD
+    0x2602,  # ☂ UMBRELLA
+    0x2603,  # ☃ SNOWMAN
+    0x2616,  # ☖ WHITE SHOGI PIECE
+    0x2617,  # ☗ BLACK SHOGI PIECE
+    0x261D,  # ☝ WHITE UP POINTING INDEX
+    0x261F,  # ☟ WHITE DOWN POINTING INDEX
+    0x2713,  # ✓ CHECK MARK
+    0x2756,  # ❖ BLACK DIAMOND MINUS WHITE X
+    0x27A1,  # ➡ BLACK RIGHTWARDS ARROW
+]
 OBLIQUE_SKEW = 0.2
 OBLIQUE_STYLE = {"Regular": "Oblique", "Bold": "BoldOblique"}
 
@@ -63,10 +85,13 @@ def oblique(in_file):
 
 
 def _remove_excluded(font):
+    font.selection.none()
     for start, end in EXCLUDED_RANGES:
-        font.selection.select(("ranges", "unicode"), start, end)
-        for glyph in list(font.selection.byGlyphs):
-            font.removeGlyph(glyph)
+        font.selection.select(("more", "ranges", "unicode"), start, end)
+    for codepoint in EXCLUDED_CODEPOINTS:
+        font.selection.select(("more", "unicode"), codepoint)
+    for glyph in list(font.selection.byGlyphs):
+        font.removeGlyph(glyph)
     font.selection.none()
 
 

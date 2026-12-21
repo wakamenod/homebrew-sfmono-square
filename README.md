@@ -30,6 +30,7 @@ Go Mono Square UD takes its Japanese glyphs from BIZ UD Mincho, which has larger
 * The Japanese glyphs are centred vertically on the line.
 * Each glyph taken from BIZ UD Mincho takes one cell if it is half-width in BIZ UD Mincho and two cells if it is full-width.
 * Arrows, math symbols, technical symbols, box drawing and block elements (U+2190–23FF, U+2500–259F, U+27C0–27FF, U+2900–2BFF) are not taken from BIZ UD Mincho, which draws most of them full-width. They come from Go Mono or from the fallback font.
+* The same goes for 18 symbols that BIZ UD Mincho draws full-width but terminals give one cell (East Asian Width "Neutral"), such as ✓ ➡ ☀ ␣ ⓪. They are listed in `src/biz_ud_mincho.py`.
 
 BIZ UD Mincho has fewer kanji than Shippori Mincho; rare kanji come from the fallback font.
 
