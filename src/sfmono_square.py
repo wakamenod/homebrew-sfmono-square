@@ -79,6 +79,7 @@ STYLE_PROPERTY = {
         "italic_angle": ITALIC_ANGLE,
     },
 }
+STYLE_PROPERTY["BoldItalic"] = STYLE_PROPERTY["Bold-Italic"]
 
 
 def generate(
@@ -89,6 +90,7 @@ def generate(
     zenkaku_orig=MIGU1M,
     license=None,
     hankaku_orig=GO_MONO,
+    plain_styles=False,
 ):
     """
     family: the family name of the new font.
@@ -96,12 +98,22 @@ def generate(
     license: if given, a line added to the copyright and the name table's
              License entry.
     hankaku_orig: the unmodified hankaku font, read for its copyright.
+    plain_styles: names the styles as macOS expects (Regular, Bold, Italic and
+                  Bold Italic), and allows embedding without limits, as the OFL
+                  does.
     """
     print("DEBUG: Entering generate function")
     print(f"DEBUG: hankaku = {hankaku}, zenkaku = {zenkaku}, version = {version}")
 
     opts = read_opts(
-        hankaku, zenkaku, version, family, zenkaku_orig, license, hankaku_orig
+        hankaku,
+        zenkaku,
+        version,
+        family,
+        zenkaku_orig,
+        license,
+        hankaku_orig,
+        plain_styles,
     )
     print(f"DEBUG: Options = {opts}")
 
@@ -143,6 +155,7 @@ def read_opts(
     zenkaku_orig=MIGU1M,
     license=None,
     hankaku_orig=GO_MONO,
+    plain_styles=False,
 ):
     print("DEBUG: Reading options")
     (name, _) = splitext(hankaku)
@@ -152,6 +165,8 @@ def read_opts(
         filename_style = "-".join(name.split("-")[2:])
 
     style = filename_style.replace(ITALIC, " " + ITALIC)
+    if plain_styles:
+        style = style.strip()
     compact_family = family.replace(" ", "")
     fontname = f"{compact_family}-{filename_style}"
     return {
@@ -160,6 +175,7 @@ def read_opts(
         "zenkaku_orig": zenkaku_orig,
         "hankaku_orig": hankaku_orig,
         "license": license,
+        "fstype": 0 if plain_styles else 4,  # 4: Printable Document
         "version": version,
         "filename_style": filename_style,
         "fontname": fontname,
@@ -227,7 +243,7 @@ def new_font(opts):
     font.weight = STYLE_PROPERTY[opts["filename_style"]]["weight"]
     font.os2_weight = STYLE_PROPERTY[opts["filename_style"]]["os2_weight"]
     font.os2_width = 5  # Medium (w/h = 1.000)
-    font.os2_fstype = 4  # Printable Document (suitable for SF Mono)
+    font.os2_fstype = opts["fstype"]
     font.os2_vendor = "delp"  # me
     font.os2_family_class = 2057  # SS Typewriter Gothic
     font.os2_panose = (

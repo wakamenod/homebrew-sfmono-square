@@ -208,6 +208,9 @@ PATCH_SET = [
 
 def patch(in_file, out_dir):
     font = fontforge.open(in_file)
+    # A font without characters above U+FFFF is opened as UnicodeBmp, which has
+    # no room for the Material icons.
+    font.encoding = "UnicodeFull"
     _patch(font)
     try:
         os.makedirs(out_dir)
