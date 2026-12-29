@@ -87,7 +87,7 @@ OpenMono Square is a modified version of OpenMono and of BIZ UD Gothic, so it is
 
 The five families made from these fonts are modified versions of them, so they are under the SIL Open Font License 1.1 too; their name tables say so. The formula installs the license of each font in `share/fonts/licenses`.
 
-* Nerd Fonts: [ryanoasis/nerd-fonts](https://github.com/ryanoasis/nerd-fonts). The glyph files are in `src/glyphs`, with their licenses.
+* Nerd Fonts: [ryanoasis/nerd-fonts](https://github.com/ryanoasis/nerd-fonts). The glyph files are in `src/glyphs`, with their licenses; those of the sets that are a single file are in `src/glyphs/licenses`, with a table of all sets.
 
 And, idea and some code is from [プログラミング用フォント Ricty](http://www.rs.tus.ac.jp/yyusa/ricty.html).
 
@@ -127,6 +127,16 @@ The source fonts are `Go-Mono*.ttf` with `ShipporiMincho-{Regular,Bold}.ttf` (sh
 | ptmono | `PTM55FT.ttf` | `KleeOne-{Regular,SemiBold}.ttf` |
 
 The fonts are written to `build/`. Without the second argument, the variant comes from the environment variable `GOMONO_SQUARE_VARIANT`, and then defaults to `shippori`.
+
+### Pack the fonts
+
+`script/package.py` packs the built fonts into one `.tar.xz` for each family, with a README and the licenses of all parts, and prints the sizes and SHA-256 sums:
+
+```sh
+script/package.py VERSION build LICENSES_DIR OUT_DIR [ud|openmono|jetbrains|plex|commit|geist|ptmono ...]
+```
+
+`LICENSES_DIR` holds the licenses of the source fonts, named as in the formula (`BIZUDMincho-OFL.txt`), and the Go fonts' `README` as `Go-LICENSE.txt`. The same input gives the same archives. Go Mono Square is not packed.
 
 ## Customize
 

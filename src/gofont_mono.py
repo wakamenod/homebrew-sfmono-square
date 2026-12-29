@@ -89,6 +89,9 @@ def modify(in_file):
     out_file = f"{PS_FAMILY}-{FAMILY_SUFFIX}-{style}{ext}"
     print(f"Generate {out_file}")
     font.generate(out_file, flags=("opentype",))
+    # The italic styles read the upright files too: a font left open would be
+    # given to them as it is now, already scaled.
+    font.close()
     return 0
 
 

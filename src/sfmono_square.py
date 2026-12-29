@@ -96,11 +96,11 @@ def generate(
     family: the family name of the new font.
     zenkaku_orig: the unmodified zenkaku font, read for its copyright.
     license: if given, a line added to the copyright and the name table's
-             License entry.
+             License entry.  The font then allows embedding without limits, as
+             the OFL does.
     hankaku_orig: the unmodified hankaku font, read for its copyright.
     plain_styles: names the styles as macOS expects (Regular, Bold, Italic and
-                  Bold Italic), and allows embedding without limits, as the OFL
-                  does.
+                  Bold Italic).
     """
     print("DEBUG: Entering generate function")
     print(f"DEBUG: hankaku = {hankaku}, zenkaku = {zenkaku}, version = {version}")
@@ -175,7 +175,8 @@ def read_opts(
         "zenkaku_orig": zenkaku_orig,
         "hankaku_orig": hankaku_orig,
         "license": license,
-        "fstype": 0 if plain_styles else 4,  # 4: Printable Document
+        # 0: embedding without limits, as the OFL asks.  4: Printable Document
+        "fstype": 0 if license else 4,
         "version": version,
         "filename_style": filename_style,
         "fontname": fontname,
